@@ -12,6 +12,8 @@
                 <v-btn
                     color="green"
                     large
+                    outlined
+                    text
                     class="white--text elevation-0"
                     :disabled="btnEditar"
                     v-if="soloLectura && editedItem.tiene_solicitud === 'NO'"
@@ -19,6 +21,20 @@
                 >
                     <v-icon>md mdi-pencil</v-icon>
                     Editar
+                </v-btn>
+               
+                <v-btn 
+                    color="red"
+                    large
+                    text
+                    outlined
+                    class="white--text elevation-0 mx-3"
+                    :disabled="btnEliminar"
+                    v-if="soloLectura && editedItem.tiene_solicitud === 'NO'"
+                    @click="eliminar()"
+                >
+                    Eliminar
+                    <v-icon>mdi-delete</v-icon>
                 </v-btn>
             </v-card-title>
 
@@ -367,6 +383,7 @@ export default {
         return {
             soloLectura:false,
             btnEditar:true,
+            btnEliminar:true,
             cargandoEditar:false,
             cargando: true,
             hayCambios:false,
@@ -500,6 +517,7 @@ export default {
             this.hayCambios = false
             this.modoEdicion = true
             this.btnEditar = true
+            this.btnEliminar = true
 
             try {
 
@@ -521,6 +539,7 @@ export default {
                 this.editedItem.tiene_solicitud = item.tiene_solicitud
 
                 this.btnEditar = false
+                this.btnEliminar = false
 
             } catch (error) {
                 this.$swal({
@@ -695,7 +714,7 @@ export default {
             };
         },
 
-       async guardarCambios(){
+        async guardarCambios(){
             const valido = this.$refs.validacion.validate()
 
             if (!valido) {
@@ -745,9 +764,82 @@ export default {
 
                 this.cargandoEditar = false
             }
-        }
+        },
 
-    },
+        async eliminar() {
+
+            this.cargandoEditar = true;
+
+            setTimeout(async () => {
+
+                this.cargandoEditar = false;
+
+                const result = await this.$swal.fire({
+                    title: "¿Estás seguro de eliminar este artículo?",
+                    text: "¡No podrás revertir esta acción!",
+                    icon: "warning",
+                    showCancelButton: true,
+
+                    confirmButtonColor: "#3085d6",
+                    cancelButtonColor: "#d33",
+
+                    confirmButtonText: "Sí, eliminar",
+                    cancelButtonText: "Cancelar",
+
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+
+                    customClass: {
+                        confirmButton: 'texto-blanco',
+                        cancelButton: 'texto-blanco'
+                    }
+                });
+
+                // Si presiona cancelar, no continúa
+                if (!result.isConfirmed) {
+                    return;
+                }
+
+                try {
+
+                    const respuesta = await Api.delete('eliminar_articulo', {
+                        data: {
+                            id_articulo: this.editedItem.id_articulo
+                        }
+                    });
+
+                    this.$swal.fire({
+                        icon: 'success',
+                        title: '¡Genial!',
+                        text: respuesta.data.mensaje,
+                        showConfirmButton: false,
+                        timer: 2000
+                    });
+
+                    await this.listarArticulos();
+                    this.limpiarCambios();
+                    this.limpiarCampos();
+
+                } catch (error) {
+
+                    this.$swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: error.response?.data?.mensaje || 'No se pudo eliminar el artículo',
+                        showConfirmButton: false,
+                        timer: 2000
+                    });
+
+                }
+
+            }, 2000);
+
+            }
+            
+    }
+
+
+    
 }
 </script>
 
@@ -924,6 +1016,10 @@ export default {
 /* ETIQUETA VERDE */
 .v-input.campo-modificado .v-label {
     color: #4CAF50 !important;
+}
+
+.texto-blanco {
+    color: #ffffff !important;
 }
 
 </style>
